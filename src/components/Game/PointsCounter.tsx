@@ -1,38 +1,22 @@
-import { useContext, useState } from "react";
-import { RewardContext } from "./Container";
+import { useGameContext } from "./GameContext";
 
 type PointsCounterProps = {
-  teamName: string;
+  teamIndex: number;
 };
 
-export const PointsCounter = ({ teamName }: PointsCounterProps) => {
-  const [points, setPoints] = useState(0);
-
-  const context = useContext(RewardContext);
-
-  if (!context) {
-    throw new Error("PointsCounter must be used within RewardContext.Provider");
-  }
-
-  const { rewardValue } = context;
-
-  const addValue = () => {
-    setPoints(points + rewardValue);
-  };
-
-  const removeValue = () => {
-    setPoints(points - rewardValue);
-  };
+export const PointsCounter = ({ teamIndex }: PointsCounterProps) => {
+  const { teams, adjustPoints, lastValue } = useGameContext();
+  const team = teams[teamIndex];
 
   return (
     <div className="counter">
-      <h4>{teamName}</h4>
-      <p>{points}$</p>
+      <h4>{team.name}</h4>
+      <p>{team.points}$</p>
       <div className="value-button">
-        <button className="add-button" onClick={addValue}>
+        <button className="add-button" onClick={() => adjustPoints(teamIndex, lastValue)}>
           +
         </button>
-        <button className="remove-button" onClick={removeValue}>
+        <button className="remove-button" onClick={() => adjustPoints(teamIndex, -lastValue)}>
           -
         </button>
       </div>

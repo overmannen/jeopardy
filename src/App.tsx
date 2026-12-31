@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Home } from "./pages/Home";
 import { NewGame } from "./pages/NewGame";
 import { NotFound } from "./pages/NotFound";
+import { EditGame } from "./pages/EditGame";
 
 function App() {
   return (
@@ -13,7 +14,8 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play/:gameId" element={<PlayGame />} />
-          <Route path="new-game" element={<NewGame />} />
+          <Route path="/edit/:gameId" element={<EditGame />} />
+          <Route path="/new-game" element={<NewGame />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

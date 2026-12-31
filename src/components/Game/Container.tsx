@@ -1,40 +1,62 @@
-import { createContext, JSX, useState } from "react";
+import { JSX, useCallback, useMemo, useState } from "react";
 import Category from "./Category";
 import { PointsCounterContainer } from "./PointsCounterContainer";
-
-type RewardContextType = {
-  rewardValue: number;
-  setRewardValue: (value: number) => void;
-};
-
-export const RewardContext = createContext<RewardContextType | undefined>(
-  undefined
-);
+import { GameContext } from "./GameContext";
+import { Game, Team } from "../../types";
 
 type ContainerProps = {
-  name: string;
-  teamNames: string[];
-  categories: string[];
+  game: Game;
+  teams: Team[];
+  setTeams: React.Dispatch<React.SetStateAction<Team[]>>;
+  usedCards: string[];
+  setUsedCards: React.Dispatch<React.SetStateAction<string[]>>;
 };
 
 const Container = ({
-  name,
-  teamNames,
-  categories,
+  game,
+  teams,
+  setTeams,
+  usedCards,
+  setUsedCards,
 }: ContainerProps): JSX.Element => {
-  // Liste over kategorinavn
-  const [rewardValue, setRewardValue] = useState<number>(0);
+  const [lastValue, setLastValue] = useState<number>(0);
+
+  const adjustPoints = useCallback(
+    (teamIndex: number, delta: number) => {
+      setTeams((prev) =>
+        prev.map((team, index) =>
+          index === teamIndex ? { ...team, points: team.points + delta } : team
+        )
+      );
+    },
+    [setTeams]
+  );
+
+  const setCardUsed = useCallback(
+    (cardId: string, used: boolean) => {
+      setUsedCards((prev) => {
+        const without = prev.filter((id) => id !== cardId);
+        return used ? [...without, cardId] : without;
+      });
+    },
+    [setUsedCards]
+  );
+
+  const contextValue = useMemo(
+    () => ({ teams, adjustPoints, lastValue, setLastValue, usedCards, setCardUsed }),
+    [teams, adjustPoints, lastValue, usedCards, setCardUsed]
+  );
 
   return (
-    <RewardContext.Provider value={{ rewardValue, setRewardValue }}>
-      <h1 className="title">{name}</h1>
+    <GameContext.Provider value={contextValue}>
+      <h1 className="title">{game.name}</h1>
       <div className="container">
-        {categories.map((categoryName, index) => (
-          <Category key={index} categoryName={categoryName} />
+        {game.categories.map((category) => (
+          <Category key={category.id} category={category} />
         ))}
       </div>
-      <PointsCounterContainer teamNames={teamNames} />
-    </RewardContext.Provider>
+      <PointsCounterContainer />
+    </GameContext.Provider>
   );
 };
 

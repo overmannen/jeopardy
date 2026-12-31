@@ -1,18 +1,14 @@
 import { PointsCounter } from "./PointsCounter";
+import { useGameContext } from "./GameContext";
 
-type PointsCounterContainerProps = {
-  teamNames: string[];
-};
+export const PointsCounterContainer = () => {
+  const { teams } = useGameContext();
 
-export const PointsCounterContainer = ({
-  teamNames,
-}: PointsCounterContainerProps) => {
   return (
     <div className="counter-container">
-      {teamNames &&
-        teamNames.map((name, index) => {
-          return <PointsCounter teamName={name} key={index} />;
-        })}
+      {teams.map((_, index) => (
+        <PointsCounter teamIndex={index} key={index} />
+      ))}
     </div>
   );
 };

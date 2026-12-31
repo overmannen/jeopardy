@@ -11,19 +11,8 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
 import { useAuthState } from "react-firebase-hooks/auth";
-
-export type Game = {
-  id: string;
-  name: string;
-  categories?: Category[];
-  userId?: string;
-};
-
-export type Category = {
-  id: string;
-  name: string;
-  belongsTo: string;
-};
+import { Game } from "../types";
+import { normalizeGame } from "../utils/game";
 
 export const GameViews = () => {
   const [gamesList, setGamesList] = useState<Game[]>([]);
@@ -45,7 +34,11 @@ export const GameViews = () => {
   };
 
   const playGame = (game: Game) => {
-    navigate(`/play/${game?.id}`, { state: { game } });
+    navigate(`/play/${game.id}`);
+  };
+
+  const editGame = (game: Game) => {
+    navigate(`/edit/${game.id}`);
   };
 
   const gameCollectionRef = useMemo(() => {
@@ -64,10 +57,9 @@ export const GameViews = () => {
       );
 
       const data = await getDocs(gamesQuery);
-      const filteredData = data.docs.map((doc) => ({
-        ...doc.data(),
-        id: doc.id,
-      })) as Game[];
+      const filteredData = data.docs.map((doc) =>
+        normalizeGame(doc.id, doc.data())
+      );
       setGamesList(filteredData);
     } catch (error) {
       console.error(error);
@@ -91,7 +83,6 @@ export const GameViews = () => {
         );
         setGameIdToDelete(null);
         setIsModalOpen(false);
-        getGamesList();
       } catch (error) {
         console.error(error);
       }
@@ -118,6 +109,9 @@ export const GameViews = () => {
               onClick={() => handleDeleteClick(game.id)}
             >
               Delete
+            </button>
+            <button className="btn-primary" onClick={() => editGame(game)}>
+              Edit
             </button>
             <button className="btn-primary" onClick={() => playGame(game)}>
               Play
