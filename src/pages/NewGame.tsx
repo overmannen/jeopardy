@@ -1,26 +1,17 @@
-import { addDoc, collection, doc, setDoc } from "firebase/firestore";
-import { useMemo, useState } from "react";
-import { auth, db } from "../firebase/config";
+import { addDoc, collection } from "firebase/firestore";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Category } from "../components/GameViews";
+import { auth, db } from "../firebase/config";
+import { Category } from "../types";
+import { createEmptyCards, newId } from "../utils/game";
 
 export const NewGame = () => {
   const navigate = useNavigate();
 
   const [gameName, setGameName] = useState("");
   const [categories, setCategories] = useState<string[]>(["", "", "", "", ""]);
-
-  const gameCollectionRef = useMemo(() => {
-    return collection(db, "games");
-  }, []);
-
-  const categoryCollectionRef = useMemo(() => {
-    return collection(db, "categories");
-  }, []);
-
-  const updateGameName = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setGameName(e.target.value);
-  };
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const updateCategory = (index: number, value: string) => {
     const newCategories = [...categories];
@@ -28,51 +19,48 @@ export const NewGame = () => {
     setCategories(newCategories);
   };
 
-  const handleSubmit = async () => {
+  const filledCategories = categories.map((c) => c.trim()).filter(Boolean);
+  const isValid = gameName.trim().length > 0 && filledCategories.length > 0;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValid || saving) return;
+    setSaving(true);
+    setError(null);
     try {
-      const gameDocRef = await addDoc(gameCollectionRef, {
-        name: gameName,
-        userId: auth?.currentUser?.uid,
-      });
+      const categoryObjects: Category[] = filledCategories.map((name) => ({
+        id: newId(),
+        name,
+        cards: createEmptyCards(),
+      }));
 
-      const categoryObjects: Category[] = [];
-
-      for (let index = 0; index < categories.length; index++) {
-        if (categories[index].trim()) {
-          const categoryDocRef = await addDoc(categoryCollectionRef, {
-            name: categories[index],
-            belongsTo: gameDocRef.id,
-          });
-
-          categoryObjects.push({
-            id: categoryDocRef.id,
-            name: categories[index],
-            belongsTo: gameDocRef.id,
-          });
-        }
-      }
-
-      await setDoc(doc(db, "games", gameDocRef.id), {
-        name: gameName,
+      const gameDocRef = await addDoc(collection(db, "games"), {
+        name: gameName.trim(),
         categories: categoryObjects,
-        userId: auth?.currentUser?.uid,
+        userId: auth.currentUser?.uid,
       });
 
-      navigate("/");
-    } catch (error) {
-      console.error(error);
+      navigate(`/edit/${gameDocRef.id}`);
+    } catch (err) {
+      console.error(err);
+      setError("Kunne ikke lagre spillet.");
+      setSaving(false);
     }
   };
+
   return (
-    <div className="creation-container">
+    <form className="creation-container" onSubmit={handleSubmit}>
       <label htmlFor="game-name">Game Name</label>
-      <input type="text" id="game-name" onChange={updateGameName} />
+      <input
+        type="text"
+        id="game-name"
+        value={gameName}
+        onChange={(e) => setGameName(e.target.value)}
+      />
       <div className="new-categories">
         {categories.map((category, index) => (
           <div key={index}>
-            <label htmlFor={`category-${index + 1}`}>
-              Category {index + 1}
-            </label>
+            <label htmlFor={`category-${index + 1}`}>Category {index + 1}</label>
             <input
               id={`category-${index + 1}`}
               type="text"
@@ -82,9 +70,13 @@ export const NewGame = () => {
           </div>
         ))}
       </div>
-      <button className="btn-primary" onClick={handleSubmit}>
-        Ready
+      {!isValid && (
+        <p className="card-editor-hint">Gi spillet et navn og minst én kategori.</p>
+      )}
+      {error && <p className="error-message">{error}</p>}
+      <button type="submit" className="btn-primary" disabled={!isValid || saving}>
+        {saving ? "Lagrer…" : "Ready"}
       </button>
-    </div>
+    </form>
   );
 };

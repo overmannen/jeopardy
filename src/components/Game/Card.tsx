@@ -1,114 +1,42 @@
-import { JSX, useContext, useEffect, useState } from "react";
-import { MdOutlineTransitEnterexit } from "react-icons/md";
-import ReactDOM from "react-dom";
-import { RewardContext } from "./Container";
+import { JSX, useCallback, useState } from "react";
+import { CardData } from "../../types";
+import { FullscreenCard } from "./FullscreenCard";
+import { useGameContext } from "./GameContext";
 
 type CardProps = {
-  reward: string;
-  rewardValue: number;
+  card: CardData;
 };
 
-const Card = ({ reward, rewardValue }: CardProps): JSX.Element => {
+const Card = ({ card }: CardProps): JSX.Element => {
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isDone, setIsDone] = useState(false);
+  const { usedCards, setCardUsed, setLastValue } = useGameContext();
+  const isUsed = usedCards.includes(card.id);
 
-  const context = useContext(RewardContext);
-  if (!context) {
-    throw new Error("");
-  }
-
-  const { setRewardValue } = context;
-
-  const toggleFullscreen = (e: boolean) => {
-    setIsFullscreen(e);
-    setIsDone(!e);
-  };
-
-  const handleClick = (reward: number) => {
-    if (isDone) {
-      setIsDone(false);
-    } else if (!isFullscreen) {
-      setIsFullscreen(true);
-      setRewardValue(reward);
-    }
-  };
-  useEffect(() => {
-    const handleEscapeKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key == " ") {
-        toggleFullscreen(false);
-      }
-    };
-    if (isFullscreen) {
-      document.addEventListener("keydown", handleEscapeKey);
-      document.body.style.overflow = "hidden";
+  const handleClick = () => {
+    if (isUsed) {
+      setCardUsed(card.id, false);
     } else {
-      document.body.style.overflow = "auto";
+      setIsFullscreen(true);
+      setLastValue(card.value);
     }
-    return () => {
-      document.removeEventListener("keydown", handleEscapeKey);
-      document.body.style.overflow = "auto";
-    };
-  }, [isFullscreen]);
+  };
 
-  const FullscreenCard = () => (
-    <div
-      className="card fullscreen-card"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        width: "100vw",
-        height: "100vh",
-        zIndex: 1000,
-        cursor: "default",
-        backgroundColor: "blue",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontSize: "3rem",
-        color: "white",
-        background: "linear-gradient(135deg, #001366, #003399)",
-      }}
-    >
-      <p style={{ textAlign: "center", padding: "2rem" }}>{reward}</p>
-
-      <MdOutlineTransitEnterexit
-        style={{
-          position: "fixed",
-          right: "20px",
-          top: "20px",
-          cursor: "pointer",
-          fontSize: "3rem",
-          color: "white",
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
-          borderRadius: "50%",
-          padding: "10px",
-          zIndex: 1001,
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleFullscreen(false);
-        }}
-      />
-    </div>
-  );
+  const close = useCallback(() => {
+    setIsFullscreen(false);
+    setCardUsed(card.id, true);
+  }, [card.id, setCardUsed]);
 
   return (
     <>
-      {/* Normalkort */}
       <div
-        onClick={() => handleClick(rewardValue)}
-        className="card"
-        style={{
-          cursor: "pointer",
-          backgroundColor: isDone ? "grey" : "blue",
-        }}
+        onClick={handleClick}
+        className={`card${isUsed ? " used" : ""}`}
+        title={isUsed ? "Klikk for å gjøre kortet tilgjengelig igjen" : undefined}
       >
-        <p>{reward}</p>
+        <p>{card.value}$</p>
       </div>
 
-      {/* Fullscreenkort*/}
-      {isFullscreen && ReactDOM.createPortal(<FullscreenCard />, document.body)}
+      {isFullscreen && <FullscreenCard card={card} onClose={close} />}
     </>
   );
 };

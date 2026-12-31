@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { GameViews } from "../components/GameViews";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { auth } from "../firebase/config";
@@ -32,9 +33,9 @@ export const Home = () => {
       {user && (
         <p>
           Make a{" "}
-          <a className="new-game" href="/new-game">
+          <Link className="new-game" to="/new-game">
             new game
-          </a>
+          </Link>
         </p>
       )}
       <GameViews />
